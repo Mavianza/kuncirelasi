@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KunciRelasi</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="shell top-inner">
+      <div class="brand"><span aria-hidden="true">{ }</span> KunciRelasi</div>
+      <button type="button" class="outline on-dark" id="archive-open">Arsip skema</button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <div class="intro">
+      <div>
+        <h1>Normalisasi basis data</h1>
+        <p>Temukan kunci kandidat dan periksa apakah skemamu memenuhi 3NF dan BCNF.</p>
+      </div>
+      <button type="button" class="outline" id="demo">Muat contoh</button>
+    </div>
+
+    <div class="workspace">
+      <section class="surface editor" aria-labelledby="editor-title">
+        <h2 id="editor-title">Skema relasi</h2>
+        <form id="schema-form" novalidate>
+          <label for="name">Nama skema</label>
+          <input id="name" maxlength="64" placeholder="Misalnya Penempatan tutor" aria-describedby="name-help" autocomplete="off">
+          <p class="help" id="name-help">Wajib diisi jika skema akan diarsipkan.</p>
+
+          <label for="attributes">Atribut</label>
+          <input id="attributes" class="code" maxlength="8192" placeholder="SISWA, MODUL, TUTOR" aria-describedby="attributes-help" autocomplete="off" spellcheck="false">
+          <p class="help" id="attributes-help">Pisahkan dengan koma atau spasi. Maksimal 12 atribut.</p>
+
+          <label for="dependencies">Dependensi fungsional</label>
+          <textarea id="dependencies" class="code" maxlength="8192" rows="4" aria-describedby="dependencies-help" placeholder="SISWA, MODUL &rarr; TUTOR&#10;TUTOR &rarr; MODUL" spellcheck="false"></textarea>
+          <p class="help" id="dependencies-help">Satu aturan per baris. Gunakan <code>-&gt;</code> atau <code>→</code>. Biarkan kosong jika tidak ada aturan.</p>
+
+          <div class="form-actions">
+            <button class="primary" type="submit" id="analyze">Analisis skema</button>
+            <button class="outline" type="button" id="save" disabled>Simpan ke arsip</button>
+          </div>
+          <p class="status" id="editor-status" role="status" data-kind="neutral">Jalankan analisis sebelum menyimpan.</p>
+        </form>
+      </section>
+
+      <section class="surface results" aria-labelledby="results-title">
+        <div class="results-head">
+          <h2 id="results-title">Hasil analisis</h2>
+          <button class="outline" type="button" id="export" disabled>Unduh Markdown</button>
+        </div>
+        <div class="empty" id="empty">
+          <p>Belum ada hasil.</p>
+          <p>Isi skema atau muat contoh untuk melihat kunci kandidat dan aturan yang melanggar bentuk normal.</p>
+        </div>
+        <div id="result-body" hidden>
+          <dl class="summary">
+            <div>
+              <dt>Kunci kandidat</dt>
+              <dd id="key-count" class="figure"></dd>
+            </div>
+            <div>
+              <dt>3NF</dt>
+              <dd id="nf3" class="verdict"></dd>
+            </div>
+            <div>
+              <dt>BCNF</dt>
+              <dd id="bcnf" class="verdict"></dd>
+            </div>
+          </dl>
+          <div class="evidence">
+            <div class="block">
+              <h3>Kunci kandidat</h3>
+              <p class="help">Pilih satu kunci untuk mengisi pemeriksa penutupan.</p>
+              <div class="keys" id="keys" aria-label="Kunci kandidat"></div>
+              <p class="prime"><strong>Atribut prima</strong> <span class="code" id="prime"></span></p>
+            </div>
+            <div class="block">
+              <h3>Aturan yang melanggar BCNF</h3>
+              <p class="help" id="witness-note"></p>
+              <div class="table-wrap" tabindex="0" role="region" aria-label="Tabel pelanggaran BCNF" id="table-wrap" hidden>
+                <table>
+                  <thead><tr><th scope="col">Dependensi</th><th scope="col">Penutupan sisi kiri</th><th scope="col">Dampak pada 3NF</th></tr></thead>
+                  <tbody id="witnesses"></tbody>
+                </table>
+              </div>
+            </div>
+            <section class="block trace" aria-labelledby="closure-title">
+              <h3 id="closure-title">Penutupan atribut</h3>
+              <form id="closure-form" novalidate>
+                <label for="seed">Atribut awal</label>
+                <div class="trace-actions">
+                  <input class="code" id="seed" maxlength="8192" placeholder="Misalnya A, B" autocomplete="off" spellcheck="false" aria-describedby="seed-help">
+                  <button type="submit" class="outline" id="trace-button">Hitung penutupan</button>
+                </div>
+                <p class="help" id="seed-help">Kosongkan untuk mulai dari himpunan kosong (∅).</p>
+                <p class="status" id="trace-status" data-kind="neutral" role="status" hidden></p>
+              </form>
+              <div class="trace-output" id="trace-output" hidden>
+                <p id="trace-summary"></p>
+                <ol id="trace-steps"></ol>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <footer>Skema tersimpan di perangkat ini saat kamu memilih <strong>Simpan ke arsip</strong>.</footer>
+  </main>
+
+  <dialog id="archive" aria-labelledby="archive-title">
+    <div class="dialog-top">
+      <div>
+        <h2 id="archive-title">Arsip skema</h2>
+        <p class="help">Buka salinan yang sudah tersimpan atau hapus yang tak dipakai.</p>
+      </div>
+      <form method="dialog"><button class="outline" type="submit">Tutup</button></form>
+    </div>
+    <p id="archive-status" class="status" role="status" data-kind="neutral"></p>
+    <ul id="archive-items" class="archive-list"></ul>
+  </dialog>
+</body>
+</html>
